@@ -572,8 +572,11 @@ def _insert_lead(vd, s, ten, first_name):
 		"lead_owner": owner,
 		"territory": link_value_or_none("CRM Lead", "territory", zone),
 		"job_title": "N/A",
-		"email": f"{ten}@noemail.local",
 	})
+	# The gate doesn't ask for an email: the Sales Person adds it when they update the lead. Email is
+	# mandatory on erp.pranera.in (Property Setter), so the lead is created without the mandatory
+	# check, as for Organization below; the next manual save asks for both.
+	lead.flags.ignore_mandatory = True
 	meta = frappe.get_meta("CRM Lead")
 	# The company name typed at the gate is unverified, so it goes into
 	# Temp Organization only. Organization stays empty until sales confirms
@@ -587,7 +590,6 @@ def _insert_lead(vd, s, ten, first_name):
 		lead.organization = organization
 	elif meta.has_field("custom_temp_organization"):
 		lead.custom_temp_organization = company
-		lead.flags.ignore_mandatory = True
 	else:
 		# Field missing (migrate not run yet) — keep the old behaviour rather
 		# than lose the company name.
