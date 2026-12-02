@@ -60,13 +60,13 @@
             </div>
             <div class="form-group">
               <label class="form-label">Name</label>
-              <input v-model="form.name" class="form-input" type="text" placeholder="Visitor name" autocomplete="off" />
+              <input v-model="form.name" class="form-input" type="text" placeholder="Visitor name" autocomplete="off" autocapitalize="characters" />
               <div v-if="tried && form.name.trim().length < 3" class="field-error">Name should be at least 3 characters.</div>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">Company Name</label>
-            <input v-model="form.company_name" class="form-input" type="text" placeholder="Company" autocomplete="off" />
+            <input v-model="form.company_name" class="form-input" type="text" placeholder="Company" autocomplete="off" autocapitalize="characters" />
             <div v-if="tried && form.company_name.trim().length < 3" class="field-error">Company Name should be at least 3 characters.</div>
           </div>
           <DepartmentPicker v-model="form.department" :options="departments" />
@@ -320,20 +320,36 @@ async function submitDetails() {
   await doCheckIn({ ...form, name: form.name.trim(), company_name: form.company_name.trim() })
 }
 
+// Name and company are in capitals as they are typed, and when an earlier visit or the CRM fills them
+watch(
+  () => [form.name, form.company_name],
+  ([name, company]) => {
+    form.name = (name || '').toUpperCase()
+    form.company_name = (company || '').toUpperCase()
+  },
+)
+
 async function doCheckIn(payload, { welcomeBack, lastVisitOn } = {}) {
   busy.value = true
   const client_id = newClientId()
-  const data = { ...payload, location: auth.location, checked_in_at: toFrappeDatetime() }
+  // the visitor's name and company are kept in capitals, also when they came from an earlier visit
+  const data = {
+    ...payload,
+    name: (payload.name || '').toUpperCase(),
+    company_name: (payload.company_name || '').toUpperCase(),
+    location: auth.location,
+    checked_in_at: toFrappeDatetime(),
+  }
   try {
     const res = await checkIn(data, client_id)
     if (res.status === 'inside') {
       showDialog('Already Checked In', `${res.visitor.name1} is already inside.`)
     } else if (welcomeBack) {
-      showFlash(`Welcome Back! ${payload.name}`, `You already visited us today at ${fmtTime(welcomeBack)}`, { icon: '👋', tone: 'info' })
+      showFlash(`Welcome Back! ${data.name}`, `You already visited us today at ${fmtTime(welcomeBack)}`, { icon: '👋', tone: 'info' })
     } else if (lastVisitOn) {
-      showFlash(`Welcome Back! ${payload.name}`, `You last visited us on\n${fmtDateTime(lastVisitOn)}`, { icon: '👋', tone: 'info' })
+      showFlash(`Welcome Back! ${data.name}`, `You last visited us on\n${fmtDateTime(lastVisitOn)}`, { icon: '👋', tone: 'info' })
     } else {
-      showFlash('Thanks for Coming!', payload.name, { icon: '🤝' })
+      showFlash('Thanks for Coming!', data.name, { icon: '🤝' })
     }
     resetForm()
     loadActive()
@@ -348,7 +364,7 @@ async function doCheckIn(payload, { welcomeBack, lastVisitOn } = {}) {
         location: data.location, date: data.checked_in_at,
       }, ...active.value]
       persistActive()
-      showFlash('Saved on this device', `${payload.name}\n${err.auth ? 'Log in again to sync it.' : 'It will sync when the network is back.'}`, { icon: '📥', tone: 'warn', ms: 2500 })
+      showFlash('Saved on this device', `${data.name}\n${err.auth ? 'Log in again to sync it.' : 'It will sync when the network is back.'}`, { icon: '📥', tone: 'warn', ms: 2500 })
       resetForm()
     } else {
       showDialog('Could not check in', err.message)
