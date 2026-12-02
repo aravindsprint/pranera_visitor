@@ -288,6 +288,8 @@ def check_in(data, client_id=None):
 	# An existing customer or lead keeps its real organization, as its CRM Lead does: the form
 	# carries forward the name typed at an earlier visit, which may be wrong.
 	company = crm.known_organization(ten, company) or company
+	# a walk-in's name and company are kept in capitals
+	name, company = name.upper(), company.upper()
 	if department not in DEPARTMENTS:
 		frappe.throw(_("Pick a department"))
 	if not city:
