@@ -118,7 +118,7 @@
                 <span v-if="auth.canViewAll && !auth.viewLocation"> · {{ v.location }}</span>
               </div>
               <div class="vrow__tags">
-                <span class="dept" :class="`dept--${(v.department || '').toLowerCase()}`">{{ v.department || '—' }}</span>
+                <span class="dept" :class="`dept--${(v.department || '').toLowerCase().replace(/[^a-z]+/g, '-')}`">{{ v.department || '—' }}</span>
                 <span class="vrow__time">In {{ fmtTime(v.date) }} · {{ hms(v.date, now) }}</span>
                 <span v-if="v._pending" class="badge badge-warning">Not synced</span>
                 <span v-else-if="v.crm_lead" class="badge badge-success" title="CRM Lead">{{ v.crm_lead }}</span>
@@ -180,7 +180,10 @@ import { fmtDateTime, fmtTime, hms, minutesSince, normaliseMobile, toFrappeDatet
 const auth = useAuthStore()
 
 const locations   = computed(() => auth.boot?.locations || ['HO', 'JV'])
-const departments = computed(() => auth.boot?.departments || ['Fabric', 'Garments', 'Others'])
+// Each gate has its own departments: JV only takes Delivery / Pickup
+const departments = computed(() => auth.boot?.gate_departments?.[auth.location] || ['Fabric', 'Garments', 'Others'])
+// A gate with one department has it picked already
+const defaultDepartment = () => (departments.value.length === 1 ? departments.value[0] : '')
 const longStayMin = computed(() => auth.boot?.long_stay_minutes || 60)
 const subtitle    = computed(() => auth.viewLocation ? `Gate ${auth.viewLocation}` : (auth.canViewAll ? 'All gates' : ''))
 
@@ -194,7 +197,7 @@ const lastVisit = ref('')
 const tried = ref(false)
 const busy  = ref(false)
 const mobileInput = ref(null)
-const blank = () => ({ mobile_no: '', department: '', name: '', company_name: '', state: '', city: '' })
+const blank = () => ({ mobile_no: '', department: defaultDepartment(), name: '', company_name: '', state: '', city: '' })
 const form  = reactive(blank())
 
 const mobileError = computed(() => {
@@ -214,6 +217,11 @@ const cityOptions = computed(() => {
   return state ? cities[state] : []
 })
 function onStateChange() { form.city = '' }
+
+// An admin who changes gates gets that gate's departments
+watch(departments, (list) => {
+  if (!list.includes(form.department)) form.department = defaultDepartment()
+})
 
 function resetForm() {
   Object.assign(form, blank())
@@ -524,6 +532,7 @@ onUnmounted(() => {
 .dept--fabric   { background: var(--blue-100); color: var(--blue-600); }
 .dept--garments { background: #f3e8ff; color: #7e22ce; }
 .dept--others   { background: var(--amber-100); color: var(--amber-600); }
+.dept--delivery-pickup { background: #dcfce7; color: #15803d; }
 
 .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal__card { background: white; border-radius: 18px; padding: 22px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg); }

@@ -38,7 +38,12 @@ from pranera_visitor.visitor_module.doctype.visitor_settings.visitor_settings im
 
 DT = "Visitor Data"
 LOCATIONS = ("HO", "JV")
-DEPARTMENTS = ("Fabric", "Garments", "Others")
+DEPARTMENTS = ("Fabric", "Garments", "Others", "Delivery / Pickup")
+# The departments each gate checks visitors in for. JV only takes deliveries and pickups.
+GATE_DEPARTMENTS = {
+	"HO": ("Fabric", "Garments", "Others"),
+	"JV": ("Delivery / Pickup",),
+}
 
 LIST_FIELDS = [
 	"name", "date", "name1", "company_name", "mobile_no", "location", "department",
@@ -121,6 +126,7 @@ def get_boot():
 		"is_mapped": bool(loc) or view_all,
 		"locations": list(LOCATIONS),
 		"departments": list(DEPARTMENTS),
+		"gate_departments": {gate: list(depts) for gate, depts in GATE_DEPARTMENTS.items()},
 		"options": {
 			"remarks": option_list("remarks_options"),
 			# Only used when creating a Customer from the Edit sheet.
@@ -290,13 +296,17 @@ def check_in(data, client_id=None):
 	company = crm.known_organization(ten, company) or company
 	# a walk-in's name and company are kept in capitals
 	name, company = name.upper(), company.upper()
-	if department not in DEPARTMENTS:
-		frappe.throw(_("Pick a department"))
 	if not city:
 		# Same backstop the Node server added — city must never be blank.
 		frappe.throw(_("City is required"))
 
 	location = _resolve_location(d.location, for_write=True)
+	if department not in GATE_DEPARTMENTS[location]:
+		frappe.throw(
+			_("Department {0} is not used at gate {1}. Pick one of: {2}").format(
+				department or "-", location, ", ".join(GATE_DEPARTMENTS[location])
+			)
+		)
 
 	active = _active_today(ten)
 	if active:

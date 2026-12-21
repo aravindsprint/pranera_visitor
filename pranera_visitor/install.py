@@ -95,6 +95,7 @@ def apply_custom_fields():
 	remove_obsolete_fields()
 	create_custom_fields(get_custom_fields(), update=True)
 	show_mobile_as_text()
+	add_department_options()
 	frappe.clear_cache(doctype="Visitor Data")
 
 
@@ -113,6 +114,26 @@ def show_mobile_as_text():
 			validate_fields_for_doctype=False,
 		)
 		frappe.clear_cache(doctype="Visitor Data")
+
+
+def add_department_options():
+	"""Add the departments the Visitor App uses (such as "Delivery / Pickup" at gate JV) to
+	Visitor Data.department. Property Setter, so the Textiles And Garments doctype JSON is
+	not modified. Options set in Desk that the app does not use are kept."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	from pranera_visitor.api.visitor import DEPARTMENTS
+
+	df = frappe.get_meta("Visitor Data").get_field("department")
+	if not df:
+		return
+	options = (df.options or "").split("\n")
+	missing = [d for d in DEPARTMENTS if d not in options]
+	if missing:
+		make_property_setter(
+			"Visitor Data", "department", "options", "\n".join(options + missing), "Text",
+			validate_fields_for_doctype=False,
+		)
 
 
 def after_install():
