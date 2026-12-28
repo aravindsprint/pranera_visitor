@@ -451,36 +451,17 @@ def rule_owner(rule):
 	return None, None
 
 
-def earlier_visit_sales_person(ten, visitor_name):
-	"""The sales person of the visitor's latest earlier visit that has one, or None."""
-	rows = frappe.get_all(
-		"Visitor Data",
-		filters={
-			"mobile_no": ["like", f"%{ten}"],
-			"name": ["!=", visitor_name],
-			"sales_person": ["is", "set"],
-			"docstatus": ["!=", 2],
-		},
-		pluck="sales_person",
-		order_by="creation desc",
-		limit=1,
-	)
-	return rows[0] if rows else None
-
-
 def resolve_lead_owner(vd):
-	"""Who gets the visitor's lead, and which sales person goes on the visit:
+	"""Who gets the visitor's lead, and which sales person goes on the visit. The first match wins:
 	1. A Department Rule with Always Use This Rule (for example Garments → one person).
 	2. An existing customer (by the visitor's mobile, else by company name) → its sales person.
-	3. The visitor's latest CRM Lead → its lead owner.
-	4. The visitor's latest earlier visit → its sales person.
-	5. The Department Rule of the visit's department, which may also queue a WhatsApp alert.
-	6. The Territory Manager in CRM Territory of the visitor's territory (or the first one set
+	3. The Territory Manager in CRM Territory of the visitor's territory (or the first one set
 	   above it).
+	The visitor's earlier leads and visits don't count. A Department Rule without Always Use This
+	Rule never picks the owner; its WhatsApp number still gets the alert in step 3.
 	A sales person without a user keeps the visit; the lead goes to the nearest parent in the Sales
 	Person tree with a user, else to the Territory Manager.
 	Returns (lead_owner_user, sales_person, whatsapp_number)."""
-	ten = normalize_mobile(vd.mobile_no)
 	rule = department_rule(vd.department)
 	whatsapp = rule.whatsapp_notify if rule else None
 	if rule and rule.always_use:
@@ -488,23 +469,10 @@ def resolve_lead_owner(vd):
 		if owner:
 			return owner, sp, whatsapp
 
-	found = find_customer(ten, vd.company_name)
+	found = find_customer(vd.mobile_no, vd.company_name)
 	sp = found.get("sales_person") if found.get("status") == "found" else None
 	if sp:
 		return owner_of_sales_person(sp) or territory_manager(vd.state, vd.city), sp, None
-
-	lead_owner = (latest_lead(ten) or {}).get("lead_owner")
-	if lead_owner:
-		return lead_owner, sales_person_of_user(lead_owner), None
-
-	sp = earlier_visit_sales_person(ten, vd.name)
-	if sp:
-		return owner_of_sales_person(sp) or territory_manager(vd.state, vd.city), sp, None
-
-	if rule:
-		owner, sp = rule_owner(rule)
-		if owner:
-			return owner, sp, whatsapp
 
 	owner = territory_manager(vd.state, vd.city)
 	return owner, sales_person_of_user(owner), whatsapp

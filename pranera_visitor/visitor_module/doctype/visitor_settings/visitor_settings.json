@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "creation": "2026-10-23 00:00:00.000000",
- "modified": "2026-11-17 13:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "module": "Visitor Module",
@@ -109,7 +109,7 @@
    "fieldname": "department_section",
    "fieldtype": "Section Break",
    "label": "Department Rules",
-   "description": "Used only when the visitor isn't already linked to a Customer with a sales person."
+   "description": "A rule with Always Use This Rule chooses the lead owner. Otherwise the lead goes to the existing customer's sales person, else to the Territory Manager in CRM Territory."
   },
   {
    "fieldname": "department_rules",
