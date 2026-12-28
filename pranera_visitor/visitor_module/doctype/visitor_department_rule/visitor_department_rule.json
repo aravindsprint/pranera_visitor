@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "creation": "2026-10-23 00:00:00.000000",
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "module": "Visitor Module",
@@ -65,7 +65,7 @@
    "label": "Always Use This Rule",
    "default": "0",
    "in_list_view": 1,
-   "description": "Use this rule for every visitor of this department, existing customers included. Without it, the rule is used only when no sales person is found for the visitor."
+   "description": "Use this rule for every visitor of this department, existing customers included. Without it, the rule doesn't choose the lead owner; only its WhatsApp number is used, when the lead goes to the Territory Manager."
   }
  ],
  "issingle": 0,
